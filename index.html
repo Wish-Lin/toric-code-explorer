@@ -6,7 +6,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Surface Code</title>
+  <title>Toric Code Interactive Demo</title>
   <link rel="stylesheet" href="styles.css" />
 
   <!-- edmonds-blossom is CommonJS and uses undeclared variables, so it must run as a classic (non-strict) script -->
@@ -530,7 +530,7 @@
         drawLoopsOnly = true;
         event.target.textContent = "Restore Default";
         consoleLog("Display change: Only loop edges are now visible");
-        consoleLog("    Z errors now drawn on dual lattice");
+        consoleLog("  Z errors now drawn on dual lattice");
       }
       redrawCanvas2D();
     });
@@ -561,8 +561,10 @@
 
     // OrbitControls
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true; // Enable the inertia feel when rotating
-    controls.enablePan = false;    // Ban panning, we don't need this
+    controls.enableDamping = true;  // Enable the inertia feel when rotating
+    controls.enablePan = false;     // Ban panning, we don't need this
+    // controls.autoRotate = true;     // Make the torus rotate on its own
+    // controls.autoRotateSpeed = 1.0; // Rotation speed
 
     // Match the canvas to its grid cell. Fires on load and whenever the window resizes.
     // The cell's size comes from the grid, never from the canvas, so there is no feedback loop.
@@ -582,7 +584,7 @@
 </head>
 <body>
   <div id="stage">
-    <div id="banner" class="textdisplay">Surface Code Interactive 2D/3D Visualization</div>
+    <div id="banner" class="textdisplay">Toric Code Interactive 2D/3D Visualization</div>
     <div id="flat-view"></div>
     <div id="flat-description">
       The qubits are located on the <i>edges</i>, which are colored by error type:
@@ -610,14 +612,16 @@
       <br>
       <button id="randfill-btn">Random Fill</button>
       <button id="clear-canvas-btn">Clear All Errors</button>
-      <hr><br>
-      The standard surface-code decoder is 
-      Minimum-Weight Perfect Matching (MWPM),
-      which pairs up syndrome defects with the lowest total path cost. This demo uses
-      <a href="https://en.wikipedia.org/wiki/Blossom_algorithm">Edmonds' blossom algorithm</a>
-      to solve it.
+      <br><hr>
+      The standard surface code decoder is Minimum Weight Perfect Matching (MWPM),
+      which pairs up excitations with the lowest total path cost. In this demo, MWPM is implemented using
+      <a href="https://en.wikipedia.org/wiki/Blossom_algorithm">Edmonds' blossom algorithm</a>.
       <br><br>
       <button id="decode-btn">Decode</button>
+      <br><hr>
+      Display only the stabilizers and logical operators after correction. Z errors are drawn on
+      the dual lattice for better visualization.
+      <br><br>
       <button id="looponly-btn">Show Loops Only</button>
     </div>
     <div id="torus-view"></div>
@@ -650,8 +654,8 @@
     </div>
     <textarea id="console" spellcheck="false" readonly>>> </textarea>
     <div id="footer" class="textdisplay">
-      Demo made by Wei-Hsu Lin with assistance from Claude Opus 5.5
-      on 3D torus visualization and the blossom algorithm.
+      Demo made by Wei-Hsu Lin with minor assistance from Claude Opus 5.5
+      on Three.js and the blossom algorithm.
       Source code is released on 
       <a href="https://github.com/Wish-Lin/Learning-Aid">GitHub</a>
       under the
