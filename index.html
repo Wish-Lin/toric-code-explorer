@@ -537,6 +537,9 @@
 
     // ------------- Blossom algorithm --------------------
 
+    // On page load explicitly clear console, often they don't clear due to browser cache
+    document.querySelector("#console-clearbtn").click();
+    
     // On page load random fill once
     document.querySelector("#randfill-btn").click();
 
@@ -615,7 +618,7 @@
       <br><hr>
       The standard surface code decoder is Minimum Weight Perfect Matching (MWPM),
       which pairs up excitations with the lowest total path cost. In this demo, MWPM is implemented using
-      <a href="https://en.wikipedia.org/wiki/Blossom_algorithm">Edmonds' blossom algorithm</a>.
+      <a href="https://en.wikipedia.org/wiki/Blossom_algorithm" target="_blank">Edmonds' blossom algorithm</a>.
       <br><br>
       <button id="decode-btn">Decode</button>
       <br><hr>
@@ -626,7 +629,7 @@
     </div>
     <div id="torus-view"></div>
     <div id="torus-description">
-    This is an interactive torus implemented using <a href="https://threejs.org/">Three.js</a>.
+    This is an interactive torus implemented using <a href="https://threejs.org/" target="_blank">Three.js</a>.
     Zoom and drag around to see whether the error-corrected results form contractible or non-contractible loops.
     Note:
       <span style="color: red">red</span> = X axis,
@@ -657,17 +660,17 @@
       Demo made by Wei-Hsu Lin with minor assistance from Claude Opus 5.5
       on Three.js and the blossom algorithm.
       Source code is released on 
-      <a href="https://github.com/Wish-Lin/Learning-Aid">GitHub</a>
+      <a href="https://github.com/Wish-Lin/Learning-Aid" target="_blank">GitHub</a>
       under the
-      <a href="https://opensource.org/license/mit">MIT License</a>.
+      <a href="https://opensource.org/license/mit" target="_blank">MIT License</a>.
       <br>
       This work is created as part of the final project for UCSB's
-      <a href="https://catalog.ucsb.edu/courses/MATH%20145/general-aoYks">
+      <a href="https://catalog.ucsb.edu/courses/MATH%20145/general-aoYks" target="_blank">
       MATH 145 - Introduction to Topology</a> in Fall 2026.
       Group Member: Baipalm Tamajai, Cayden Morris, Minsoo Kim, Wei-Hsu Lin
       <br>
       This work's visualization scheme is heavily inspired by
-      <a href="https://arthurpesah.me/blog/2023-05-13-surface-code/">this blog post</a>
+      <a href="https://arthurpesah.me/blog/2023-05-13-surface-code/" target="_blank">this blog post</a>
       by Arthur Pesah. While the visual style is similar, the implementation is entirely
       independent and built from scratch using JavaScript and HTML5.
     </div>
