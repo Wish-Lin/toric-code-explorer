@@ -1,12 +1,23 @@
 ![Program Screenshot](./images/program-screenshot.png)
 
-# Purpose:
-
 This repository houses the learning aid for the Math 145 group project.  The code was written by Wish Lin.  The final product demonstrates the Toric Code in a visual, interactive style. 
 
 ## Tutorial
 
 You can use this applet either by visiting the [GitHub Page](https://wish-lin.github.io/toric-code-explorer/) or download this entire repo. It is entirely self contained and `index.html` can be started without a local server. This applet is **not** designed for device with narrow screens.
+
+1. The qubits are located on the edges. Click on the edges on the 2D grid to add or remove a Pauli X or Z error. An edge can carry both an X and a Z error at once. The torus is interactive too: drag with the left mouse button to rotate it and scroll to zoom in and out, and you can watch where your errors show up on the surface. Notice that the excitations (shown in gold) only occur at the *boundary* of error paths.
+2. You can also randomly fill in errors across the grid. X and Z errors are independent, and you can set their fill densities separately.
+3. Click the `Decode` button to run Edmond's blossom algorithm, a classical decoder which pairs up excitations with the lowest total path cost, as shorter error chains (fewer errors) are exponentially more likely than longer ones. The problem it solves is known as Minimum Weight Perfect Matching (MWPM).
+4. Finally, use ``Show Loops Only`` button to display only the corrected results. If all loops are contractible on the torus, then the correction succeeded. If not, a logical error occurred and the correction failed. Note that in this mode, the Z segments are drawn on the dual lattice to better visualize the loop.
+
+Example of a successful correction: All resulting loops are contractible (stabilizers):
+![Success](./images/success-padded.png)
+
+Example of a failed correction: One loop is non-contractible and wraps around the torus (logical operator):
+![Error](./images/error-padded.png)
+
+5. At error density <10%, correction almost always succeed and at error density >20%, correction almost always fail. Try it yourself and see if this is true! (The exact cutoff is 15.5% as detailed in [this blog post](https://arthurpesah.me/blog/2023-05-13-surface-code/))
 
 ## Built with
 
@@ -34,5 +45,7 @@ The script is originally a CommomJS module, it is modified to a plain JS file wi
 
 
 ## Acknowledgments
+
+This applet's color scheme is a direct replica of [this blog post](https://arthurpesah.me/blog/2023-05-13-surface-code/) by Arthur Pesah. This blog post also helped greatly in our understanding of the toric code.
 
 I would like to thank Baipalm Tamajai, Cayden Morris and Minsoo Kim for their work on the rigorous math & physics side of the project.
