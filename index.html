@@ -13,10 +13,8 @@
   <script src="lib/threejs/three.min.js"></script>
   <script src="lib/threejs/OrbitControls.js"></script>
 
-  <!-- edmonds-blossom is CommonJS and uses undeclared variables, so it must run as a classic (non-strict) script -->
-  <script>var module = {};</script>
-  <script src="https://cdn.jsdelivr.net/npm/edmonds-blossom@1.0.0/app/blossom.js"></script>
-  <script>var blossom = module.exports;</script>
+  <!-- Edmond's blossom algorithm JS implementation -->
+   <script src="lib/blossom/blossom.js"></script>
 
   <!-- Can't externalize the JS cause otherwise it can't be tested locally without server due to CORS -->
   <script type="module"> 
