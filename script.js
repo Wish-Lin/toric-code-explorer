@@ -1,0 +1,559 @@
+// script.js
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Wei-Hsu Lin
+
+// Renderer: canvas is inside #torus-view
+const torusView = document.getElementById('torus-view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+torusView.appendChild(renderer.domElement);
+
+// 2D canvas: This is where user edits and the torus texture reads from it.
+const flatView = document.getElementById('flat-view');
+const flatCanvas = document.createElement('canvas');
+// canvas resolution, independent of on-screen size
+flatCanvas.width = 1200; 
+flatCanvas.height = 1200;
+flatView.appendChild(flatCanvas);
+const ctx = flatCanvas.getContext('2d');
+
+// Texture that mirrors the canvas. Set texture.needsUpdate = true after every redraw.
+const texture = new THREE.CanvasTexture(flatCanvas);
+texture.colorSpace = THREE.SRGBColorSpace; // colors on the torus match the 2D view
+texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); // sharper at grazing angles
+
+// --------------- Console code -----------------------
+
+let myConsole = document.querySelector("#console");
+
+function consoleLog(str) {
+    str = `${str}\n>> `;
+    myConsole.value += str;
+    myConsole.scrollTop = myConsole.scrollHeight; // Scroll to bottom where the new line is added
+}
+
+// Change CSS rem to user selected value 
+document.querySelector("#font-size-select").addEventListener("change", (event) => {
+    document.documentElement.style.fontSize = `${event.target.value}px`;
+});
+
+// Clear console output when the button is clicked
+document.querySelector("#console-clearbtn").addEventListener("click", () => {
+    myConsole.value = ">> ";
+});
+
+// --------------- Console code -----------------------
+// ------------ Actual canvas code --------------------
+
+// Grid size: 12x12 looped back onto itself. I think it is a good amount, noo too many and not too few.
+// 2D matrices that record the state of the face, edges and vertices.
+
+// Faces, 12 rows * 12 columns = 144 elements
+let matrix2 = []; 
+
+// Edges, two times the amount of faces. I decide to interpret it as 24 rows and 12 colums, though the
+// opposite is also a valid description
+let matrix1 = [];  
+
+// Vertices, top left corner of each square
+let matrix0 = []; 
+
+// Init matrix2 and matrix0
+for (let i = 0; i < 12; i++) {
+    matrix2[i] = [];
+    matrix0[i] = [];
+    for (let j = 0; j < 12; j++) {
+    matrix2[i][j] = 0;
+    matrix0[i][j] = 0;
+    }
+}
+
+// Init matrix1
+for (let i = 0; i < 24; i++) {
+    matrix1[i] = [];
+    for (let j = 0; j < 12; j++) {
+    matrix1[i][j] = 0;
+    }
+}
+
+// A toggle that determines whether only the logical operator (or more generally loops) edges are drawn
+let drawLoopsOnly = false;
+
+// The function redraws the whole canvas whenever something needs to change
+function redrawCanvas2D() {
+    // Draw a white background
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 1200, 1200);
+
+    // Note: By target appearance we need vertices to be drawn AFTER the edges.
+
+    // Draw the squares.
+    // 0 = draw nothing, 1 = draw yellow square slightly smaller than it
+    const n = 12;             // n x n grid
+    const gap = 15;           // px
+    ctx.fillStyle = drawLoopsOnly ? "transparent" : "gold";
+
+    for (let i = 0; i < 12; i++) {
+    for (let j = 0; j < 12; j++) {
+        if(matrix2[i][j]) {
+        ctx.fillRect(100*j + gap, 100*i + gap, 100 - gap*2, 100 - gap*2);
+        }
+    }
+    }
+
+    // Draw the edges.
+    // 0 = draw gray line, 1 = draw red line (X error), 2 = draw blue line (Z error),
+    // 3 = draw green line (X+Z error).
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round"; // Only visible when drawLoopsOnly is active, but looks very nice
+
+    for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 12; j++) {
+        ctx.beginPath();
+
+        // Draw the edges, edges on the 2D boundary need extra care
+        if (i % 2) { // This is a vertical edge
+        ctx.moveTo(j*100, (i-1)*50);
+        ctx.lineTo(j*100, (i+1)*50);
+        if (j == 0) { // Left boundary, draw one more line, both only gets half of them drawn
+            ctx.moveTo(1200, (i-1)*50);
+            ctx.lineTo(1200, (i+1)*50);
+        }
+        }
+        else { // This is a horizontal edge
+        ctx.moveTo(j*100, i*50);
+        ctx.lineTo((j+1)*100, i*50);
+        if (i == 0) { // Top boundary, draw one more line, both only gets half of them drawn
+            ctx.moveTo(j*100, 1200);
+            ctx.lineTo((j+1)*100, 1200);
+        }
+        }
+
+        // Decide what color to use
+        // When drawLoopsOnly = true, normal edges are hidden and Z errors gets drawn on dual lattice instead.
+        switch (matrix1[i][j]) {
+        case 0:
+            ctx.strokeStyle = drawLoopsOnly ? "transparent" : "gray";
+            break;
+        case 1:
+            ctx.strokeStyle = "indianred";
+            break;
+        case 2:
+            ctx.strokeStyle = drawLoopsOnly ? "transparent" : "royalblue";
+            break;
+        case 3:
+            ctx.strokeStyle = drawLoopsOnly ? "indianred" : "seagreen";
+            break;
+        }
+        ctx.stroke();
+
+        // If there is a Z error, draw on dual lattice when drawLoopsOnly = true
+        if (drawLoopsOnly && matrix1[i][j] >= 2) {
+        ctx.beginPath();
+
+        // Draw the edges, edges on the 2D boundary need extra care
+        if (i % 2) { // This is a vertical edge
+            ctx.moveTo(j*100 - 50, i*50);
+            ctx.lineTo(j*100 + 50, i*50);
+            if (j == 0) { // Left boundary, draw one more line, both only gets half of them drawn
+            ctx.moveTo(1150, i*50);
+            ctx.lineTo(1250, i*50);
+            }
+        }
+        else { // This is a horizontal edge
+            ctx.moveTo(j*100 + 50, (i-1)*50);
+            ctx.lineTo(j*100 + 50, (i+1)*50);
+            if (i == 0) { // Top boundary, draw one more line, both only gets half of them drawn
+            ctx.moveTo(j*100 + 50, 1150);
+            ctx.lineTo(j*100 + 50, 1250);
+            }
+        }
+        ctx.strokeStyle = "royalblue";
+        ctx.stroke();
+
+        }
+    }
+    }
+
+    // Draw the vertices.
+    // 0 = draw gray dot, 1 = draw golden dot
+    const dotRadius = 12;
+
+    for (let i = 0; i < 12; i++) {
+    for (let j = 0; j < 12; j++) {
+        ctx.beginPath();
+
+        // Draw the vertices, vertices on the 2D boundary need extra care
+        ctx.arc(j * 100, i * 100, dotRadius, 0, Math.PI * 2); // Every point gets one of this
+        if (i == 0 && j != 0) { // Top row, draw one more point, both only gets half of them drawn
+        ctx.moveTo(j * 100 + dotRadius, 1200);
+        ctx.arc(j * 100, 1200, dotRadius, 0, Math.PI * 2);
+        }
+        if (i != 0 && j == 0) { // Left row, draw one more point, both only gets half of them drawn
+        ctx.moveTo(1200 + dotRadius, i * 100);
+        ctx.arc(1200, i * 100, dotRadius, 0, Math.PI * 2);
+        }
+        if (i == 0 && j == 0) { // Top left point, draw three more point, each only gets a quarter drawn
+        ctx.moveTo(1200 + dotRadius, 0);
+        ctx.arc(1200, 0, dotRadius, 0, Math.PI * 2);
+        ctx.moveTo(dotRadius, 1200);
+        ctx.arc(0, 1200, dotRadius, 0, Math.PI * 2);
+        ctx.moveTo(1200 + dotRadius, 1200);
+        ctx.arc(1200, 1200, dotRadius, 0, Math.PI * 2);
+        }
+
+        // Change to gold only when the corresponding matrix element is true, else lightgray
+        ctx.fillStyle = drawLoopsOnly ? "transparent" : (matrix0[i][j] ? "gold" : "lightgray");
+        ctx.fill();
+    }
+    }
+
+    texture.needsUpdate = true; // tell GPU the 3d torus needs update
+}
+
+// Event listener that deals with canvas clicks, which is user inputing errors manually
+
+const closeCutoff = 10; // Can change later
+// Small helper functions
+const onLine = x => (x + closeCutoff) % 100 <= closeCutoff * 2;
+const roundTo100 = x => Math.round(x / 100) * 100;
+const roundToMid100 = x => Math.round((x - 50) / 100) * 100 + 50;
+// True modulo in the mathematical sense, works with negative too
+const trueMod = (n, m) => ((n % m) + m) % m; 
+
+// For a given edge, dp XOR on its two vertices
+// Again, modulo added for boundary
+function toggleXExcitation(i, j) {
+    if (i % 2) { // Vertical Edge
+    matrix0[(i - 1) / 2][j] ^= 1;
+    matrix0[((i + 1) / 2) % 12][j] ^= 1;           // Deals with bottom out of bound
+    } else { // Horizontal edge
+    matrix0[i / 2][j] ^= 1;
+    matrix0[i / 2][(j + 1) % 12] ^= 1;             // Deals with right out of bound
+    }
+}
+
+// For a given edge, do XOR on its two adjacent faces 
+function toggleZExcitation(i, j) {
+    if (i % 2) { // Vertical Edge
+    matrix2[(i - 1) / 2][trueMod(j - 1, 12)] ^= 1; // Deals with left out of bound
+    matrix2[(i - 1) / 2][j] ^= 1;
+    } else { // Horizontal edge
+    matrix2[trueMod((i / 2) - 1, 12)][j] ^= 1;     // Deals with top out of bound
+    matrix2[i / 2][j] ^= 1;
+    }
+}
+
+flatCanvas.addEventListener("click", (event) => {
+    // If in drawLoopsOnly mode then ignore click
+    if (drawLoopsOnly) return;
+
+    // Get coordinate of the clicked position. x and y are what we want
+    const rect = flatCanvas.getBoundingClientRect();
+    const scaleX = flatCanvas.width / rect.width;
+    const scaleY = flatCanvas.height / rect.height;
+    const x = (event.clientX - rect.left) * scaleX;
+    const y = (event.clientY - rect.top) * scaleY;
+
+    let i, j;
+    if (onLine(x) && !onLine(y)) { // If on a vertical edge
+    // Normalize position to midpoint of the edge, then map to (i,j)
+    j = (roundTo100(x) / 100) % 12;     // Modulo ensures that the right edges are also clickable
+    i = roundToMid100(y) / 50;          // 50 -> 1, 150 -> 3, 250 -> 5
+    } else if (!onLine(x) && onLine(y)) { // If on a horizontal edge
+    j = (roundToMid100(x) - 50) / 100;  // 50 -> 0, 150 -> 1, 250 -> 2
+    i = (roundTo100(y) / 50) % 24;      // Modulo ensures that the bottom edges are also clickable
+    } else {   
+    return; // User didn't click on edge, stop and return now
+    }
+
+    // Perform operation depending on the current state of matrix1[i][j] and selected error mode
+    // This part that definitely be made more compact but writing out all cases is more readable
+    const errorMode = document.querySelector("#error-type-select").value;
+    switch (matrix1[i][j]) {
+    case 0: // Unselected, add error
+        if (errorMode == "X") {
+        matrix1[i][j] = 1;
+        consoleLog(`X error added to edge (${i}, ${j})`);
+        } else {
+        matrix1[i][j] = 2;
+        consoleLog(`Z error added to edge (${i}, ${j})`);
+        }
+        break;
+    case 1: // X error present, remove error in X mode and add Z error in Z mode
+        if (errorMode == "X") {
+        matrix1[i][j] = 0;
+        consoleLog(`X error removed from edge (${i}, ${j})`);
+        } else {
+        matrix1[i][j] = 3;
+        consoleLog(`Z error added to edge (${i}, ${j})`);
+        }
+        break;
+    case 2: // Z error present, remove error in Z mode and add X error in Z mode
+        if (errorMode == "X") {
+        matrix1[i][j] = 3;
+        consoleLog(`X error added to edge (${i}, ${j})`);
+        } else {
+        matrix1[i][j] = 0;
+        consoleLog(`Z error removed from edge (${i}, ${j})`);
+        }
+        break;
+    case 3: // Both X and Z error present, remove error of the current mode
+        if (errorMode == "X") {
+        matrix1[i][j] = 2;
+        consoleLog(`X error removed from edge (${i}, ${j})`);
+        } else {
+        matrix1[i][j] = 1;
+        consoleLog(`Z error removed from edge (${i}, ${j})`);
+        }
+        break;
+    }
+
+    // Toggle the associated vertices/faces depending on error mode
+    errorMode == "X" ? toggleXExcitation(i,j) : toggleZExcitation(i,j);
+
+    // Finally, redraw canvas to display all the changes
+    redrawCanvas2D();
+});
+
+// Clear everything on 2D grid
+function clear2DGrid(redraw) {
+    // A nice trick that works for fixed size 2D arrays
+    matrix0.forEach(row => row.fill(0)); 
+    matrix1.forEach(row => row.fill(0)); 
+    matrix2.forEach(row => row.fill(0)); 
+
+    // Quick parameter to decide whether to redraw or not. When called during random fill don't redraw
+    // as it is only an intermediate step, when called from the button then redraw.
+    if (redraw) {
+    redrawCanvas2D();
+    consoleLog("All errors cleared");
+    }
+}
+
+// Random error infill
+
+// A simple function that generates random X and Z errors at specified density.
+// Returns an array of coordinates and error state, including the X+Z state
+// 1 = X, 2 = Z, 3 = X+Z
+function randomErrors(p1, p2) {
+    const errors = [];
+    for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 12; j++) {
+        const a = Math.random() < p1;
+        const b = Math.random() < p2;
+        if (a || b) {
+        const state = a && b ? 3 : a ? 1 : 2;
+        errors.push([i, j, state]);
+        }
+    }
+    }
+    return errors;
+}
+
+// Live update small <span> next to X and Z density sliders
+document.querySelector("#x-density-slider").addEventListener("input", (event) => {
+    const val = Number(event.target.value); 
+    document.querySelector("#x-density-disp").textContent = Math.round(val*100);
+});
+document.querySelector("#z-density-slider").addEventListener("input", (event) => {
+    const val = Number(event.target.value); 
+    document.querySelector("#z-density-disp").textContent = Math.round(val*100);
+});
+
+document.querySelector("#randfill-btn").addEventListener("click", () => {
+    // Read two slider values and generate error list
+    const p1 = document.querySelector("#x-density-slider").value;
+    const p2 = document.querySelector("#z-density-slider").value;
+    const errors = randomErrors(p1, p2);
+
+    // Count number of each error type
+    let xCount = 0, zCount = 0, xzCount = 0;
+
+    // Clear grid first
+    clear2DGrid(false);
+
+    // Process the cells one by one
+    for (const errorInfo of errors) {
+    // First write error state to that edge
+    const [i, j, errorType] = errorInfo;
+    matrix1[i][j] = errorType;
+
+    // Then deal with the associated vertices/faces too, plus tally them
+    switch (errorType) {
+        case 1:
+        toggleXExcitation(i,j);
+        xCount++;
+        break;
+        case 2:
+        toggleZExcitation(i,j);
+        zCount++;
+        break;
+        case 3:
+        toggleXExcitation(i,j);
+        toggleZExcitation(i,j);
+        xzCount++;
+        break;
+    }
+    }
+
+    // Log the details of this randfill to console
+    consoleLog(`Randfill with error density X = ${p1}, Z = ${p2}`);
+    consoleLog(`Added ${xCount} X errors, ${zCount} Z errors, ${xzCount} X+Z errors`);
+
+    // Finally, redraw canvas to display all the changes
+    redrawCanvas2D();
+});
+
+document.querySelector("#clear-canvas-btn").addEventListener("click", () => {
+    clear2DGrid(true);
+});
+
+// ------------ Actual canvas code --------------------
+
+// ------------- Blossom algorithm --------------------
+// ------------- (Claude Opus 5.5) --------------------
+
+// Minimum-weight perfect matching decoder (Blossom algorithm).
+// Reads the syndrome in matrix0 (vertices) and matrix2 (plaquettes), flips the
+// chosen edges in matrix1, and leaves matrix0 and matrix2 all zero.
+// X (vertex) and Z (plaquette) problems are solved independently.
+function decodeAndCorrect() {
+    // Signed shortest step on a 12-cycle, in -5..6 (a tie at 6 always goes +6)
+    const step = (from, to) => {
+    const d = trueMod(to - from, 12);
+    return d > 6 ? d - 12 : d;
+    };
+
+    // Pair lit cells of mat with minimum total torus Manhattan distance.
+    // The library maximizes weight, so weight = 100 - distance; maxCardinality = true
+    // forces a perfect matching, making this the same as minimizing total distance.
+    function match(mat) {
+    const defects = [];
+    for (let r = 0; r < 12; r++)
+        for (let c = 0; c < 12; c++)
+        if (mat[r][c]) defects.push([r, c]);
+    if (defects.length === 0) return [];
+
+    const edges = [];
+    for (let a = 0; a < defects.length; a++)
+        for (let b = a + 1; b < defects.length; b++) {
+        const [r1, c1] = defects[a], [r2, c2] = defects[b];
+        const dist = Math.abs(step(r1, r2)) + Math.abs(step(c1, c2));
+        edges.push([a, b, 100 - dist]);
+        }
+
+    const mate = blossom(edges, true); // mate[a] = index of a's partner
+    const pairs = [];
+    for (let a = 0; a < defects.length; a++)
+        if (a < mate[a]) pairs.push([defects[a], defects[mate[a]]]);
+    return pairs;
+    }
+
+    // X correction: walk between paired vertices along edges (horizontal, then vertical)
+    for (let [[r, c], [r2, c2]] of match(matrix0)) {
+    const dc = step(c, c2), dr = step(r, r2);
+    for (let k = 0; k < Math.abs(dc); k++) {
+        if (dc < 0) c = trueMod(c - 1, 12);
+        matrix1[2*r][c] ^= 1;          // horizontal edge
+        toggleXExcitation(2*r, c);
+        if (dc > 0) c = (c + 1) % 12;
+    }
+    for (let k = 0; k < Math.abs(dr); k++) {
+        if (dr < 0) r = trueMod(r - 1, 12);
+        matrix1[2*r + 1][c] ^= 1;      // vertical edge
+        toggleXExcitation(2*r + 1, c);
+        if (dr > 0) r = (r + 1) % 12;
+    }
+    }
+
+    // Z correction: walk between paired plaquettes on the dual lattice, crossing one edge per step
+    for (let [[r, c], [r2, c2]] of match(matrix2)) {
+    const dc = step(c, c2), dr = step(r, r2);
+    for (let k = 0; k < Math.abs(dc); k++) {
+        if (dc > 0) c = (c + 1) % 12;
+        matrix1[2*r + 1][c] ^= 2;      // vertical edge crossed
+        toggleZExcitation(2*r + 1, c);
+        if (dc < 0) c = trueMod(c - 1, 12);
+    }
+    for (let k = 0; k < Math.abs(dr); k++) {
+        if (dr > 0) r = (r + 1) % 12;
+        matrix1[2*r][c] ^= 2;          // horizontal edge crossed
+        toggleZExcitation(2*r, c);
+        if (dr < 0) r = trueMod(r - 1, 12);
+    }
+    }
+}
+
+// ------------- (Claude Opus 5.5) --------------------
+
+// Press to decode using blossom algorithm
+document.querySelector("#decode-btn").addEventListener("click", () => {
+    decodeAndCorrect();
+    redrawCanvas2D();
+    consoleLog("Blossom alogirthm applied");
+});
+
+// Toggle whether only the loop edges are drawn. When in this mode user editing via clicking is disabled
+document.querySelector("#looponly-btn").addEventListener("click", (event) => {
+    if (drawLoopsOnly) {
+    drawLoopsOnly = false;
+    event.target.textContent = "Show Loops Only";
+    consoleLog("Display restored");
+    } else {
+    drawLoopsOnly = true;
+    event.target.textContent = "Restore Default";
+    consoleLog("Display change: Only loop edges are now visible");
+    consoleLog("  Z errors now drawn on dual lattice");
+    }
+    redrawCanvas2D();
+});
+
+// ------------- Blossom algorithm --------------------
+
+// On page load explicitly clear console, often they don't clear due to browser cache
+document.querySelector("#console-clearbtn").click();
+
+// On page load random fill once
+document.querySelector("#randfill-btn").click();
+
+// Scene + camera
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeeeeee);
+
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+camera.up.set(0, 0, 1); // Default is y, now change to z, so the torus lying on xy moves nicely
+camera.position.set(4, 3, 5);
+
+// Torus textured with the 2D canvas (MeshBasicMaterial needs no lights)
+const torus = new THREE.Mesh(
+    new THREE.TorusGeometry(2, 0.8, 32, 64),
+    new THREE.MeshBasicMaterial({ map: texture })
+);
+scene.add(torus);
+
+// Add x/y/z axes. The X axis is red. The Y axis is green. The Z axis is blue.
+const axes = new THREE.AxesHelper(1);
+scene.add(axes);
+
+// OrbitControls
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;  // Enable the inertia feel when rotating
+controls.enablePan = false;     // Ban panning, we don't need this
+// controls.autoRotate = true;     // Make the torus rotate on its own
+// controls.autoRotateSpeed = 1.0; // Rotation speed
+
+// Match the canvas to its grid cell. Fires on load and whenever the window resizes.
+// The cell's size comes from the grid, never from the canvas, so there is no feedback loop.
+new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = torusView;
+    renderer.setSize(w, h, false); // false = don't touch CSS size, the stylesheet owns it
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+}).observe(torusView);
+
+// Render loop in browser
+renderer.setAnimationLoop(() => {
+    controls.update();
+    renderer.render(scene, camera);
+});
