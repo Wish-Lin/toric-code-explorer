@@ -7,26 +7,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Toric Code Interactive Demo</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css"/>
+
+  <!-- Three.js and the addon for orbit control -->
+  <script src="lib/threejs/three.min.js"></script>
+  <script src="lib/threejs/OrbitControls.js"></script>
 
   <!-- edmonds-blossom is CommonJS and uses undeclared variables, so it must run as a classic (non-strict) script -->
   <script>var module = {};</script>
   <script src="https://cdn.jsdelivr.net/npm/edmonds-blossom@1.0.0/app/blossom.js"></script>
   <script>var blossom = module.exports;</script>
 
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"
-    }
-  }
-  </script>
   <!-- Can't externalize the JS cause otherwise it can't be tested locally without server due to CORS -->
   <script type="module"> 
-    // Import Three.js and orbit control
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     // Renderer: canvas is inside #torus-view
     const torusView = document.getElementById('torus-view');
@@ -539,7 +532,7 @@
 
     // On page load explicitly clear console, often they don't clear due to browser cache
     document.querySelector("#console-clearbtn").click();
-    
+
     // On page load random fill once
     document.querySelector("#randfill-btn").click();
 
@@ -563,7 +556,7 @@
     scene.add(axes);
 
     // OrbitControls
-    const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;  // Enable the inertia feel when rotating
     controls.enablePan = false;     // Ban panning, we don't need this
     // controls.autoRotate = true;     // Make the torus rotate on its own
@@ -660,14 +653,14 @@
       Demo made by Wei-Hsu Lin with minor assistance from Claude Opus 5.5
       on Three.js and the blossom algorithm.
       Source code is released on 
-      <a href="https://github.com/Wish-Lin/Learning-Aid" target="_blank">GitHub</a>
+      <a href="https://github.com/Wish-Lin/toric-code-explorer" target="_blank">GitHub</a>
       under the
       <a href="https://opensource.org/license/mit" target="_blank">MIT License</a>.
       <br>
       This work is created as part of the final project for UCSB's
       <a href="https://catalog.ucsb.edu/courses/MATH%20145/general-aoYks" target="_blank">
       MATH 145 - Introduction to Topology</a> in Fall 2026.
-      Group Member: Baipalm Tamajai, Cayden Morris, Minsoo Kim, Wei-Hsu Lin
+      Group Member: Baipalm Tamajai, Cayden Morris, Minsoo Kim, Wei-Hsu Lin.
       <br>
       This work's visualization scheme is heavily inspired by
       <a href="https://arthurpesah.me/blog/2023-05-13-surface-code/" target="_blank">this blog post</a>
