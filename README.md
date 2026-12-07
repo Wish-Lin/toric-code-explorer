@@ -1,6 +1,8 @@
 ![Program Screenshot](./images/program-screenshot.png)
 
-This repository houses the learning aid for the Math 145 group project.  The code was written by Wish Lin.  The final product demonstrates the Toric Code in a visual, interactive style. 
+This is an interactive visualization of the 2D toric code that includes automatic decoding, clear X/Z loop visualization and a synchronized 3D torus.
+
+This applet is created as the learning aid for the final group project of UCSB's [MATH 145 - Introduction to Topology](https://catalog.ucsb.edu/courses/MATH%20145/general-aoYks) in Fall 2026.
 
 ## Tutorial
 
@@ -8,7 +10,7 @@ You can use this applet either by visiting the [GitHub Page](https://wish-lin.gi
 
 1. The qubits are located on the edges. Click on the edges on the 2D grid to add or remove a Pauli X or Z error. An edge can carry both an X and a Z error at once. The torus is interactive too: drag with the left mouse button to rotate it and scroll to zoom in and out, and you can watch where your errors show up on the surface. Notice that the excitations (shown in gold) only occur at the *boundary* of error paths.
 2. You can also randomly fill in errors across the grid. X and Z errors are independent, and you can set their fill densities separately.
-3. Click the `Decode` button to run Edmond's blossom algorithm, a classical decoder which pairs up excitations with the lowest total path cost, as shorter error chains (fewer errors) are exponentially more likely than longer ones. The problem it solves is known as Minimum Weight Perfect Matching (MWPM).
+3. Use the `Decode` button to run Edmond's blossom algorithm, a classical decoder which pairs up excitations with the lowest total path cost, as shorter error chains (fewer errors) are exponentially more likely than longer ones. The problem it solves is known as Minimum Weight Perfect Matching (MWPM).
 4. Finally, use ``Show Loops Only`` button to display only the corrected results. If all loops are contractible on the torus, then the correction succeeded. If not, a logical error occurred and the correction failed. Note that in this mode, the Z segments are drawn on the dual lattice to better visualize the loop.
 
 Example of a successful correction: All resulting loops are contractible (stabilizers):
@@ -42,10 +44,15 @@ The script is originally a CommomJS module, it is modified to a plain JS file wi
 
 ## Declaration of LLM use
 
+Claude Opus 5.5 (Medium) is used for implementing the following features of the project:
 
+- Three.js: Wrote the code that maps the 2D canvas onto the torus's 3D surface.
+- EdmondsBlossom: Wrote the code that interfaces between the 2D canvas's state array and the library itself.
+
+All remaining code were written by me (Wei-Hsu Lin).
 
 ## Acknowledgments
 
-This applet's color scheme is a direct replica of [this blog post](https://arthurpesah.me/blog/2023-05-13-surface-code/) by Arthur Pesah. This blog post also helped greatly in our understanding of the toric code.
+This applet's color scheme is a direct replica of [this blog post](https://arthurpesah.me/blog/2023-05-13-surface-code/) by Arthur Pesah, and this project is essentially an independent JS implementation of the contents of this post. It also helped greatly in our understanding of the toric code.
 
 I would like to thank Baipalm Tamajai, Cayden Morris and Minsoo Kim for their work on the rigorous math & physics side of the project.
